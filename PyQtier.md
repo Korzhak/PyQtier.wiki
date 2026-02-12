@@ -171,3 +171,95 @@ my_app/
 - **Model** — класи даних (SerialModel, CanModel, ModbusModel)
 - **View** — UI-класи, згенеровані з `.ui` файлів (`Ui_*`)
 - **Controller** — класи-віджети, що наслідують `PyQtierBase`
+
+
+
+---
+
+## Збереження стану вікон
+
+PyQtier автоматично зберігає та відновлює стан вікон через `QSettings`.
+
+### Що зберігається автоматично
+
+- **Геометрія вікна** — позиція та розмір
+- **Стан QMainWindow** — позиції toolbar'ів, dock'ів
+
+### Налаштування через config
+
+```python
+# config.py
+COMPANY_SHORT_NAME = "MyCompany"
+APP_SHORT_NAME = "MyApp"
+```
+
+Ці значення використовуються як ключі в системному реєстрі (Windows) або конфігурації (Linux/Mac) для збереження стану.
+
+### Додаткове збереження стану
+
+Для збереження кастомного стану (наприклад, dock manager) перевизначте методи:
+
+```python
+class MainWindow(PyQtierMainWindow):
+    def _save_additional_state(self):
+        """Викликається при закритті вікна."""
+        self.settings.setValue("docks", self.dock_manager.save_state())
+        self.settings.setValue("theme", self.current_theme)
+
+    def _restore_additional_state(self):
+        """Викликається при відкритті вікна."""
+        if state := self.settings.value("docks"):
+            self.dock_manager.restore_state(state)
+        self.current_theme = self.settings.value("theme", "dark")
+```
+
+---
+
+## Singleton
+
+Утилітарний клас для реалізації паттерну Singleton:
+
+```python
+from pyqtier.extra import Singleton
+
+
+class AppState(Singleton):
+    def __init__(self):
+        self.data = {}
+
+# Завжди один екземпляр
+state1 = AppState()
+state2 = AppState()
+assert state1 is state2
+
+# Або через класовий метод
+state = AppState.get_instance()
+```
+
+---
+
+## Залежності
+
+### Основні
+
+| Пакет | Версія | Опис |
+|-------|--------|------|
+| PyQt5 | >= 5.15.9 | GUI фреймворк |
+| pyqt5-plugins | >= 5.15.9.2.3 | Плагіни PyQt5 |
+| pyqt5-tools | >= 5.15.9.3.3 | Інструменти PyQt5 |
+| click | >= 8.1.7 | CLI фреймворк |
+| colorama | >= 0.4.6 | Кольоровий вивід в консолі |
+| python-dotenv | >= 1.0.1 | Завантаження .env файлів |
+| PyQtAds | >= 3.8.1 | Dock-менеджер |
+| qt5-tools | >= 5.15.2.1.3 | Qt Designer |
+| qt5-applications | >= 5.15.2.2.3 | Qt додатки |
+
+### Опціональні (протоколи)
+
+| Extra            | Пакет                           | Версія   | Опис                               |
+|------------------|---------------------------------|----------|------------------------------------|
+| `[serial]`       | pyserial                        | >= 3.5   | Serial/USB зв'язок                 |
+| `[can]`          | python-can                      | >= 4.0.0 | CAN bus                            |
+| `[modbus]`       | pymodbus                        | >= 3.0.0 | Modbus RTU/TCP                     |
+| `[all]`          | pyserial, python-can , pymodbus | -        | Додає всі протокли                 |
+| `без параметрів` | -                               | -        | PyQtier без протоколів комунікації |
